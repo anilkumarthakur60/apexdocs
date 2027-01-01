@@ -71,7 +71,7 @@ final class UiRenderer
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
             <meta name="color-scheme" content="dark light">
-            <title>{$title}  Docs</title>
+            <title>{$title} - Docs</title>
             <style>{$this->css()}</style>
             {$customCss}
         </head>
@@ -777,6 +777,8 @@ final class UiRenderer
         .ax-resp-desc{font-size:13px;color:var(--t2);flex:1}
         .ax-resp-arrow{color:var(--t3);font-size:10px;transition:transform .2s}
         .ax-resp.open .ax-resp-arrow{transform:rotate(90deg)}
+        .ax-resp-static,.ax-resp-static:hover{cursor:default;background:none}
+        .ax-resp-none{color:var(--t3);font-size:11.5px}
         .ax-resp-body{border-top:1px solid var(--border);padding:14px}
         .ax-resp-body:empty{display:none}
 
@@ -934,14 +936,14 @@ final class UiRenderer
         .ax-schema-collapse-btn:hover{background:var(--s3);color:var(--t1)}
 
         /* ── $ref expanded/collapsible ── */
-        .ax-ref-wrap{display:flex;flex-direction:column;gap:4px}
+        .ax-ref-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
         .ax-ref-badge{cursor:default}
         /* A linked badge. The dotted underline is the same affordance the prose
            links use, and it has to be visible at rest: a reader cannot hover
            every badge to find out which of them go somewhere. */
         .ax-ref-link{cursor:pointer;text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:2px;transition:background .12s,color .12s}
         .ax-ref-link:hover{background:var(--accent-soft);color:var(--accent-t);text-decoration-style:solid}
-        .ax-ref-expanded{margin-top:4px}
+        .ax-ref-expanded{flex:0 0 100%;min-width:0;margin-top:4px}
 
         /* ── oneOf/anyOf ── */
         .ax-oneof-wrap{display:flex;flex-direction:column;gap:4px}
@@ -1873,7 +1875,7 @@ final class UiRenderer
         function renderHistory(method,path){
             var box=document.getElementById('ax-hist-list');if(!box)return;
             var arr=histLoad(method,path);
-            if(!arr.length){box.innerHTML='<div class="ax-hist-empty">No history yet  send a request to record it.</div>';return;}
+            if(!arr.length){box.innerHTML='<div class="ax-hist-empty">No history yet - send a request to record it.</div>';return;}
             box.innerHTML=arr.map(function(h,i){
                 var ago=Math.round((Date.now()-h.ts)/1000);
                 var rel=ago<60?ago+'s ago':ago<3600?Math.round(ago/60)+'m ago':Math.round(ago/3600)+'h ago';
@@ -2224,8 +2226,15 @@ final class UiRenderer
         window.axExpandAll=function(open,btn){
             _expandAll=open;
             var scope=(btn&&btn.closest&&btn.closest('.ax-section'))||document;
-            scope.querySelectorAll('.ax-ref-expanded,.ax-prop-nested').forEach(function(el){el.style.display=open?'':'none';});
+            /* The rows themselves, not only the schemas inside them: with every
+               row closed, toggling just the schemas changed nothing visible. */
+            scope.querySelectorAll('.ax-resp').forEach(function(r){setResp(r,open);});
+            /* A closed row already hides its top-level schema. Collapsing that
+               too would make reopening the row take a second click. */
+            function kept(el){return !open&&el.matches('.ax-resp-ct-panel>.ax-ref-wrap>*');}
+            scope.querySelectorAll('.ax-ref-expanded,.ax-prop-nested').forEach(function(el){if(!kept(el))el.style.display=open?'':'none';});
             scope.querySelectorAll('.ax-schema-collapse-btn').forEach(function(b){
+                if(kept(b))return;
                 b.textContent=open?'▼':'▶';
                 b.setAttribute('aria-expanded',open?'true':'false');
             });
@@ -2650,7 +2659,7 @@ final class UiRenderer
                 /* `parseInt('default')` is NaN, which failed every comparison
                    and fell through to the 5xx branch: a `default` response
                    rendered as a red server error, and so did `2XX`. */
-                html+='<div class="ax-section"><div class="ax-section-title-row"><div class="ax-section-title">Responses</div>'+expandToggle()+'</div>';
+                var outer=html;html='';var expandable=false;
                 var rKeys=Object.keys(op.responses).sort(respOrder);
                 rKeys.forEach(function(status,ri){
                     var resp=op.responses[status];
@@ -2658,24 +2667,20 @@ final class UiRenderer
                     var icon=cls==='axs-2xx'?'✓':cls==='axs-3xx'?'→':cls==='axs-4xx'||cls==='axs-5xx'?'✕':'•';
                     var isFirst=ri===0;
                     var bodyId='ax-resp-body-'+escH(status);
-                    html+='<div class="ax-resp'+(isFirst?' open':'')+'" id="ax-resp-'+escH(status)+'">'
-                        +'<button type="button" class="ax-resp-header" aria-expanded="'+(isFirst?'true':'false')+'" aria-controls="'+bodyId+'" onclick="axToggleResp(this)">'
-                        +'<span class="ax-resp-status '+cls+'"><span aria-hidden="true">'+icon+'</span> '+escH(status)+'</span>'
-                        +'<span class="ax-resp-desc">'+escH(resp.description||'')+'</span>'
-                        +'<span class="ax-resp-arrow" aria-hidden="true">▶</span>'
-                        +'</button>'
-                        +'<div class="ax-resp-body" id="'+bodyId+'" style="'+(isFirst?'':'display:none')+'">';
+                    var head='<span class="ax-resp-status '+cls+'"><span aria-hidden="true">'+icon+'</span> '+escH(status)+'</span>'
+                        +'<span class="ax-resp-desc">'+escH(resp.description||'')+'</span>';
+                    var inner='';
                     /* `headers` and `links` were dropped outright, so the
                        package's own #[ResponseHeader] output - Retry-After,
                        X-RateLimit-*, Location, pagination cursors - was
                        invisible in the documentation it generates. */
-                    html+=respHeaders(resp.headers,spec)+respLinks(resp.links,spec);
+                    inner+=respHeaders(resp.headers,spec)+respLinks(resp.links,spec);
 
                     var rc=resp.content||{};var rck=Object.keys(rc);
                     if(rck.length>1){
-                        html+='<div class="ax-resp-ct-tabs">';
-                        rck.forEach(function(mime,i){html+='<button class="ax-resp-ct-btn'+(i===0?' active':'')+'" onclick="axSwitchRespCt(this,\'ax-resp-'+escH(status)+'\',\''+escH(mime)+'\')">'+escH(mime)+'</button>';});
-                        html+='</div>';
+                        inner+='<div class="ax-resp-ct-tabs">';
+                        rck.forEach(function(mime,i){inner+='<button class="ax-resp-ct-btn'+(i===0?' active':'')+'" onclick="axSwitchRespCt(this,\'ax-resp-'+escH(status)+'\',\''+escH(mime)+'\')">'+escH(mime)+'</button>';});
+                        inner+='</div>';
                     }
                     rck.forEach(function(mime,i){
                         var mediaObj=rc[mime]||{};
@@ -2701,11 +2706,21 @@ final class UiRenderer
                             var e=mediaObj.example;var ep=typeof e==='string'?e:JSON.stringify(e,null,2);
                             exHtml='<div class="ax-ex-block"><div class="ax-ex-title">Example</div><pre class="ax-code">'+hlJson(escH(ep))+'</pre></div>';
                         }
-                        html+='<div class="ax-resp-ct-panel" data-mime="'+escH(mime)+'" style="'+(i>0?'display:none':'')+'">'+renderSchema(mediaObj.schema||{},spec,0)+exHtml+'</div>';
+                        inner+='<div class="ax-resp-ct-panel" data-mime="'+escH(mime)+'" style="'+(i>0?'display:none':'')+'">'+renderSchema(mediaObj.schema||{},spec,0)+exHtml+'</div>';
                     });
-                    html+='</div></div>';
+                    /* A bare `200: OK` has nothing to open, so it gets no arrow
+                       and no button: a control that discloses nothing reads as
+                       a broken one. */
+                    if(!inner){html+='<div class="ax-resp" id="ax-resp-'+escH(status)+'"><div class="ax-resp-header ax-resp-static">'+head+'<span class="ax-resp-none">No details documented</span></div></div>';return;}
+                    expandable=true;
+                    html+='<div class="ax-resp'+(isFirst?' open':'')+'" id="ax-resp-'+escH(status)+'">'
+                        +'<button type="button" class="ax-resp-header" aria-expanded="'+(isFirst?'true':'false')+'" aria-controls="'+bodyId+'" onclick="axToggleResp(this)">'
+                        +head
+                        +'<span class="ax-resp-arrow" aria-hidden="true">▶</span>'
+                        +'</button>'
+                        +'<div class="ax-resp-body" id="'+bodyId+'" style="'+(isFirst?'':'display:none')+'">'+inner+'</div></div>';
                 });
-                html+='</div>';
+                html=outer+'<div class="ax-section"><div class="ax-section-title-row"><div class="ax-section-title">Responses</div>'+(expandable?expandToggle():'')+'</div>'+html+'</div>';
             }
             setDoc(html);
             renderPanel(path,method,op,spec);
@@ -2721,11 +2736,16 @@ final class UiRenderer
             r.querySelectorAll('.ax-resp-ct-panel').forEach(function(el){el.style.display=el.dataset.mime===mime?'':'none';});
             btn.closest('.ax-resp-ct-tabs').querySelectorAll('.ax-resp-ct-btn').forEach(function(b){b.classList.toggle('active',b===btn);});
         };
+        /* A response with nothing to disclose has no button, and no state. */
+        function setResp(resp,open){
+            var btn=resp.querySelector('button.ax-resp-header');if(!btn)return;
+            resp.classList.toggle('open',open);
+            btn.nextElementSibling.style.display=open?'':'none';
+            btn.setAttribute('aria-expanded',open?'true':'false');
+        }
         window.axToggleResp=function(el){
-            var resp=el.closest('.ax-resp');var body=el.nextElementSibling;
-            var open=resp.classList.toggle('open');
-            body.style.display=open?'':'none';
-            el.setAttribute('aria-expanded',open?'true':'false');
+            var resp=el.closest('.ax-resp');
+            setResp(resp,!resp.classList.contains('open'));
         };
         window.axGoWelcome=function(){
             _activeOpKey=null;
@@ -3092,17 +3112,21 @@ final class UiRenderer
             }
         }
 
-        function buildExample(schema,spec,depth){
-            if(!schema)return null;depth=depth||0;if(depth>3)return null;
-            if(schema['$ref']){var r=resolveRef(schema['$ref'],spec);return r?buildExample(r,spec,depth+1):null;}
+        /* `depth` counts nested objects and arrays. Following a $ref is free, and
+           `seen` stops a model that contains itself. Charging for the $ref made
+           `lines: OrderLine[]` in a referenced body sample as `[null]`. */
+        function buildExample(schema,spec,depth,seen){
+            if(!schema)return null;depth=depth||0;seen=seen||[];
+            var ref=schema['$ref'];
+            if(ref){var r=seen.indexOf(ref)<0?resolveRef(ref,spec):null;return r?buildExample(r,spec,depth,seen.concat(ref)):null;}
             if(schema.example!=null)return schema.example;
-            if(schema.allOf)return buildExample(schema.allOf[0],spec,depth+1);
+            if(schema.allOf)return buildExample(schema.allOf[0],spec,depth,seen);
             var t=schema.type;
             if(Array.isArray(t)){t=t.filter(function(x){return x!=='null';})[0]||'any';}
             t=t||(schema.properties?'object':'any');
             switch(t){
-                case 'object':{var o={};for(var k in schema.properties||{})o[k]=buildExample(schema.properties[k],spec,depth+1);return o;}
-                case 'array':return [buildExample(schema.items||{},spec,depth+1)];
+                case 'object':{var o={};if(depth<5)for(var k in schema.properties||{})o[k]=buildExample(schema.properties[k],spec,depth+1,seen);return o;}
+                case 'array':{var item=depth<5?buildExample(schema.items||{},spec,depth+1,seen):null;return item===null?[]:[item];}
                 case 'integer':return 1;case 'number':return 1.0;case 'boolean':return true;case 'null':return null;
                 default:return schema.enum?schema.enum[0]:'string';
             }

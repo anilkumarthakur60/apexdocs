@@ -10,6 +10,11 @@
 
 Zero framework dependencies in the core. Works with Laravel, Symfony, Slim, or any PHP project  bring your own route collection.
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/endpoint-light.png">
+  <img alt="ApexDocs showing an endpoint: its request body and responses, with code samples and a try-it-out form alongside" src="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/endpoint-dark.png">
+</picture>
+
 ---
 
 ## Table of Contents
@@ -911,6 +916,19 @@ is what you want when linking someone to the docs from a light-themed app.
     'try_it_out'   => true,
 ],
 ```
+
+<table>
+  <tr>
+    <td width="50%"><img alt="Try-it-out panel showing a 200 response" src="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/try-it-out.png"><br><sub><b>Try it out</b>: send a request and read the response</sub></td>
+    <td width="50%"><img alt="Command palette listing matching endpoints" src="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/search.png"><br><sub><b>Search</b>: jump to any endpoint with <kbd>⌘K</kbd></sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img alt="Schema page for a Book" src="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/schema.png"><br><sub><b>Schemas</b>: every field, and the endpoints that use it</sub></td>
+    <td width="50%"><img alt="Overview page of the demo API" src="https://raw.githubusercontent.com/anilkumarthakur60/apexdocs/main/docs/screenshots/overview.png"><br><sub><b>Overview</b>: endpoints, groups and servers at a glance</sub></td>
+  </tr>
+</table>
+
+It adapts to phones too; see [all screenshots](https://github.com/anilkumarthakur60/apexdocs/tree/main/docs/screenshots).
 
 ---
 

@@ -138,6 +138,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **"Expand all" and "Collapse all" act on the response rows.** They toggled only
+  the schemas inside rows that were already open, so with the rows closed
+  neither button did anything visible.
+- **A response with nothing documented is no longer expandable.** A bare
+  `200: OK` had an arrow that turned and a panel that stayed empty. It is now a
+  plain row that says so.
+- **Sample bodies include the objects inside an array.** A list of DTOs in a
+  request body sampled as `[null]`; it now shows one filled-in item.
+- **A schema name above a body is sized to its text** instead of stretching
+  across the page.
 - **MCP snapshots failed on PHP 8.2.** `SubprocessSnapshotProvider` read the
   child's exit code from `proc_close()`, but `proc_get_status()` has already
   reaped the process by then, and before PHP 8.3 only the first status read
