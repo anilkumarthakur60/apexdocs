@@ -10,7 +10,7 @@ hand-edit a spec file.
   `#[Produces]`, `#[ExternalDocs]`, `#[ApiGroup]`; `#[Schema]` on DTOs; `#[Webhook]` on event classes.
 - Summary/description fall back to the method PHPDoc; response schema to the `@return` /
   return type (`Dto[]`, `Collection<int, Dto>`, `LengthAwarePaginator<Dto>` are unwrapped);
-  request body to the type-hinted Laravel `FormRequest::rules()` (or Symfony `#[MapRequestPayload]`).
+  request body to the type-hinted Laravel `FormRequest::rules()`, else inline `$request->validate()` rules (or Symfony `#[MapRequestPayload]`).
 - DTO schemas come from **public properties / promoted constructor params**; `@var`/`@param`
   give element types; backed enums become `enum`; nullable → `type: [T, "null"]`.
 - Laravel: config `config/apexdocs.php` (`api_path_prefix`, `exclude_paths`, `environments`,

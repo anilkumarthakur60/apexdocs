@@ -44,7 +44,7 @@ final class ResponseExtractor
         //    author has not already declared one. An endpoint documented as
         //    201 Created must not also sprout a phantom 200.
         if (! $this->hasSuccessResponse($responses)) {
-            $responses['200'] = $this->inferFromReturnType($method) ?? ['description' => 'OK'];
+            $responses += $this->inferSuccess($class, $method) ?: ['200' => ['description' => 'OK']];
         }
 
         // 3. Middleware-based error responses
@@ -167,21 +167,176 @@ final class ResponseExtractor
         return $out;
     }
 
-    /** @return array<string, mixed>|null */
-    private function inferFromReturnType(ReflectionMethod $method): ?array
+    /**
+     * The success responses an action can be seen to give, keyed by status.
+     *
+     * The declared type answers first. Where part of it only carries a payload
+     * (`JsonResponse`, a bare `JsonResource`), the `return` statements are read
+     * for the resource the type leaves out.
+     *
+     * @return array<int|string, array<string, mixed>>
+     */
+    private function inferSuccess(ReflectionClass $class, ReflectionMethod $method): array
     {
-        $typeStr = TypeInferrer::returnType($method);
-        if ($typeStr === null) {
-            return null;
+        $type = TypeInferrer::returnType($method);
+        $members = $type === null ? [] : array_map('trim', explode('|', $type));
+        $described = array_values(array_filter(
+            $members,
+            fn (string $member): bool => ! $this->schemaBuilder->isPayloadCarrier($member),
+        ));
+
+        if ($members === [] || count($described) < count($members)) {
+            $returned = $this->returnedResources($class, $method);
+            $unseen = array_diff($described, ['null'], array_column($returned, 'class'));
+            if ($returned !== [] && $unseen === []) {
+                return $this->fromReturned($returned);
+            }
         }
 
-        $schema = $this->schemaBuilder->fromTypeString($typeStr);
-        if ($schema === []) {
-            return null;
+        // `null` alone, left over from `?JsonResponse`, describes no payload.
+        if (array_diff($described, ['null']) !== []) {
+            $type = implode('|', $described);
         }
 
+        $schema = $type === null ? [] : $this->typeSchema($type, $method);
+
+        return $schema === [] ? [] : ['200' => $this->jsonResponse(200, $schema)];
+    }
+
+    /** @return list<array{class: string, collection: bool, paginated: bool, wrapped: bool, status: int}> */
+    private function returnedResources(ReflectionClass $class, ReflectionMethod $method): array
+    {
+        try {
+            $returned = ResourceReturnReader::read($class, $method);
+        } catch (\Throwable) {
+            // Source we cannot read is not worth failing the build over.
+            return [];
+        }
+
+        return array_values(array_filter(
+            $returned,
+            static fn (array $r): bool => $r['status'] >= 200 && $r['status'] < 300,
+        ));
+    }
+
+    /**
+     * @param  list<array{class: string, collection: bool, paginated: bool, wrapped: bool, status: int}>  $returned
+     * @return array<int|string, array<string, mixed>>
+     */
+    private function fromReturned(array $returned): array
+    {
+        $byStatus = [];
+        foreach ($returned as $resource) {
+            $schema = $this->returnedSchema($resource);
+            if (! in_array($schema, $byStatus[$resource['status']] ?? [], true)) {
+                $byStatus[$resource['status']][] = $schema;
+            }
+        }
+
+        $responses = [];
+        foreach ($byStatus as $status => $schemas) {
+            $responses[(string) $status] = $this->jsonResponse(
+                $status,
+                count($schemas) === 1 ? $schemas[0] : ['oneOf' => $schemas],
+            );
+        }
+
+        return $responses;
+    }
+
+    /**
+     * @param  array{class: string, collection: bool, paginated: bool, wrapped: bool, status: int}  $resource
+     * @return array<string, mixed>
+     */
+    private function returnedSchema(array $resource): array
+    {
+        if (! $resource['collection']) {
+            return $resource['wrapped']
+                ? $this->wrappedResource($resource['class'])
+                : $this->schemaBuilder->fromClass($resource['class']);
+        }
+
+        $list = ['type' => 'array', 'items' => $this->schemaBuilder->fromClass($resource['class'])];
+        $key = self::wrapKey(ResourceReturnReader::JSON_RESOURCE);
+        $paginated = $resource['paginated'] && $this->includePaginationMeta;
+        if (! $resource['wrapped'] || ($key === null && ! $paginated)) {
+            return $list;
+        }
+
+        // A paginated collection is always keyed: its links and meta need a sibling.
+        $properties = [$key ?? 'data' => $list];
+        if ($paginated) {
+            $properties['meta'] = ['$ref' => '#/components/schemas/PaginationMeta'];
+            $properties['links'] = ['$ref' => '#/components/schemas/PaginationLinks'];
+        }
+
+        return ['type' => 'object', 'properties' => $properties];
+    }
+
+    /**
+     * The schema of a declared return type, with API resources placed under the
+     * key Laravel sends them in.
+     *
+     * @return array<string, mixed>
+     */
+    private function typeSchema(string $type, ReflectionMethod $method): array
+    {
+        $members = array_map('trim', explode('|', $type));
+        $resources = array_filter($members, static fn (string $m): bool => is_a($m, ResourceReturnReader::JSON_RESOURCE, true));
+        if ($resources === []) {
+            return $this->schemaBuilder->fromTypeString($type);
+        }
+
+        $branches = [];
+        foreach (array_diff($members, ['null']) as $member) {
+            $branch = in_array($member, $resources, true)
+                ? $this->wrappedResource($member)
+                : $this->schemaBuilder->fromTypeString($member);
+            if ($branch === []) {
+                return [];
+            }
+            $branches[] = $branch;
+        }
+        $schema = count($branches) === 1 ? $branches[0] : ['oneOf' => $branches];
+
+        return in_array('null', $members, true) ? SchemaBuilder::asNullable($schema) : $schema;
+    }
+
+    /** @return array<string, mixed> */
+    private function wrappedResource(string $class): array
+    {
+        $schema = $this->schemaBuilder->fromClass($class);
+        $key = self::wrapKey($class);
+
+        // Laravel adds the key only when the payload does not already have it,
+        // and a ResourceCollection decides its own shape.
+        if ($schema === []
+            || $key === null
+            || is_a($class, 'Illuminate\Http\Resources\Json\ResourceCollection', true)
+            || isset((new SchemaBuilder(1))->fromClass($class)['properties'][$key])
+        ) {
+            return $schema;
+        }
+
+        return ['type' => 'object', 'properties' => [$key => $schema]];
+    }
+
+    /** The value of `JsonResource::$wrap`, null after `withoutWrapping()`. */
+    private static function wrapKey(string $class): ?string
+    {
+        $key = class_exists($class) ? (new ReflectionClass($class))->getStaticPropertyValue('wrap', null) : null;
+
+        return is_string($key) && $key !== '' ? $key : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private function jsonResponse(int $status, array $schema): array
+    {
         return [
-            'description' => 'OK',
+            'description' => $this->defaultDesc($status),
             'content' => ['application/json' => ['schema' => $schema]],
         ];
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ApexDocs\Extractor;
 
 use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * Resolves the short class names written inside a PHP file - `new UserResource(…)`,
@@ -54,6 +55,44 @@ final class NameResolver
         $imports = self::$cache[$key] ??= self::parse($file);
 
         return new self($class->getNamespaceName(), $imports, $class->getName());
+    }
+
+    /**
+     * The resolver for the file a method is written in. Reflection reports the
+     * class that uses a trait as the declaring class of the trait's methods,
+     * but their names resolve against the imports of the trait's own file.
+     */
+    public static function forMethod(ReflectionMethod $method): self
+    {
+        $class = $method->getDeclaringClass();
+        $trait = self::traitOf($class, $method);
+
+        if ($trait === null) {
+            return self::forClass($class);
+        }
+
+        $resolver = self::forClass($trait);
+
+        return new self($resolver->namespace, $resolver->imports, $class->getName());
+    }
+
+    private static function traitOf(ReflectionClass $class, ReflectionMethod $method): ?ReflectionClass
+    {
+        if ($class->getFileName() === $method->getFileName()) {
+            return null;
+        }
+
+        foreach ($class->getTraits() as $trait) {
+            if ($trait->getFileName() === $method->getFileName()) {
+                return $trait;
+            }
+            $nested = self::traitOf($trait, $method);
+            if ($nested !== null) {
+                return $nested;
+            }
+        }
+
+        return null;
     }
 
     /** Resolve one name as written in the file. Returned unchanged when nothing matches. */
