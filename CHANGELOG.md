@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
+### Changed
+
+- **Tested on PHP 8.6** with Laravel 13. Laravel 12 supports PHP up to 8.5, so CI
+  skips that pair. Pest 5 is allowed as a dev dependency, because the Pest 4
+  dependency tree cannot be installed on PHP 8.6.
+
+### Fixed
+
+- **"Expand all" and "Collapse all" act on the response rows.** They toggled only
+  the schemas inside rows that were already open, so with the rows closed
+  neither button did anything visible.
+- **A response with nothing documented is no longer expandable.** A bare
+  `200: OK` had an arrow that turned and a panel that stayed empty. It is now a
+  plain row that says so.
+- **Sample bodies include the objects inside an array.** A list of DTOs in a
+  request body sampled as `[null]`; it now shows one filled-in item.
+- **A schema name above a body is sized to its text** instead of stretching
+  across the page.
+- **Gaps left by removed dashes** in the docs, the UI and command output are
+  closed with ordinary punctuation.
+
+## [0.1.0] - 2026-09-04
+
 ### Added
 
 - **Model-informed resource keys.** A key that reads a model attribute is typed
@@ -128,29 +153,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Support window now tracks Laravel's own policy.** Tested against Laravel 12
-  and 13 on PHP 8.2 through 8.6. Laravel 11 is dropped: its security-fix window
-  closed in March 2026. Laravel 13 requires PHP 8.3 or newer and Laravel 12
-  supports PHP up to 8.5, so CI skips 13 on PHP 8.2 and 12 on PHP 8.6. Dev
-  dependencies widened to match: Pest 3, 4 or 5,
+  and 13 on PHP 8.2 through 8.5. Laravel 11 is dropped: its security-fix window
+  closed in March 2026. Laravel 13 requires PHP 8.3 or newer, so that pair is
+  excluded from the 8.2 CI row. Dev dependencies widened to match: Pest 3 or 4,
   Testbench 10 or 11, and the Symfony test components up to 8.
 - `ui.show_ui_switcher` → `ui.show_toolbar` (`Config::$showUiSwitcher` →
   `Config::$showToolbar`). The flag hides the entire header bar, not a tab
   strip, so the old name described something that no longer existed.
 
 ### Fixed
-
-- **"Expand all" and "Collapse all" act on the response rows.** They toggled only
-  the schemas inside rows that were already open, so with the rows closed
-  neither button did anything visible.
-- **A response with nothing documented is no longer expandable.** A bare
-  `200: OK` had an arrow that turned and a panel that stayed empty. It is now a
-  plain row that says so.
-- **Sample bodies include the objects inside an array.** A list of DTOs in a
-  request body sampled as `[null]`; it now shows one filled-in item.
-- **A schema name above a body is sized to its text** instead of stretching
-  across the page.
-- **Gaps left by removed dashes** in the docs, the UI and command output are
-  closed with ordinary punctuation.
 
 - **MCP snapshots failed on PHP 8.2.** `SubprocessSnapshotProvider` read the
   child's exit code from `proc_close()`, but `proc_get_status()` has already
@@ -294,7 +305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See [UPGRADING.md](UPGRADING.md) for the migration steps.
 
-## [0.1.0] - 2026-07-26
+### Initial feature set
 
 Initial public release.
 
@@ -405,5 +416,6 @@ including an OpenAPI 3.1 structural conformance suite, a WCAG contrast check ove
 both themes, and a hostile-input sweep asserting the generator never emits an
 invalid document or throws into the host application.
 
-[Unreleased]: https://github.com/anilkumarthakur60/apexdocs/compare/0.1.0...HEAD
-[0.1.0]:      https://github.com/anilkumarthakur60/apexdocs/releases/tag/0.1.0
+[Unreleased]: https://github.com/anilkumarthakur60/apexdocs/compare/v0.1.1...HEAD
+[0.1.1]:      https://github.com/anilkumarthakur60/apexdocs/compare/v0.1.0...v0.1.1
+[0.1.0]:      https://github.com/anilkumarthakur60/apexdocs/releases/tag/v0.1.0
