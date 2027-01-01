@@ -9,7 +9,7 @@
 | `PostmanExporter` | `toArray` / `toString` | ✓ | Collection v2.1; folders per tag; example bodies from schemas |
 | `InsomniaExporter` | `toArray` / `toString` | ✓ | Insomnia export v4 |
 | `BrunoExporter` | `toArray` / `toString` | ✓ | Bruno collection JSON |
-| `SchemaExample` | `build(array $schema, int $depth = 0)` | - | example value for any schema (used by mock server & exporters) |
+| `SchemaExample` | `build(array $schema, int $depth = 0)` | none | example value for any schema (used by mock server & exporters) |
 
 `toFile` creates parent directories; failures throw `ExporterException::writeFailed`.
 
@@ -17,7 +17,7 @@
 Framework-neutral response description: `body`, `contentType`, `headers`, `downloadName`.
 Factories accept `ApexDocs|Document`: `json`, `yaml`, `postman`, `insomnia`, `bruno`, `html(string)`.
 `json`/`yaml` send `Access-Control-Allow-Origin: *` and `Cache-Control: no-store`; `html` sends
-`no-store` too - the page inlines the whole UI, so a cached copy pins the reader to an old one.
+`no-store` too; the page inlines the whole UI, so a cached copy pins the reader to an old one.
 Laravel's `DocsController` and the PSR-15 `Handler` both use it, so content types and download
 names never diverge.
 

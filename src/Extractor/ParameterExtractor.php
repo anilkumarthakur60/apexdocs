@@ -105,7 +105,7 @@ final class ParameterExtractor
 
             $description = $descriptions[$name] ?? '';
             if ($optional) {
-                $description = trim($description.' (optional segment - the route also matches without it)');
+                $description = trim($description.' (optional segment; the route also matches without it)');
             }
             if ($description !== '') {
                 $param['description'] = $description;

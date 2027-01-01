@@ -71,7 +71,7 @@ final class UiRenderer
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
             <meta name="color-scheme" content="dark light">
-            <title>{$title} - Docs</title>
+            <title>{$title} | Docs</title>
             <style>{$this->css()}</style>
             {$customCss}
         </head>
@@ -1863,7 +1863,7 @@ final class UiRenderer
                field. Restore the body and skip the rest. */
             if(h.v!==2){
                 if(h.body!=null){var b1=document.getElementById('axi-body');if(b1)b1.value=h.body;}
-                toast('Older history entry - only the body was restored');
+                toast('Older history entry; only the body was restored');
 
                 return;
             }
@@ -1875,7 +1875,7 @@ final class UiRenderer
         function renderHistory(method,path){
             var box=document.getElementById('ax-hist-list');if(!box)return;
             var arr=histLoad(method,path);
-            if(!arr.length){box.innerHTML='<div class="ax-hist-empty">No history yet - send a request to record it.</div>';return;}
+            if(!arr.length){box.innerHTML='<div class="ax-hist-empty">No history yet. Send a request to record it.</div>';return;}
             box.innerHTML=arr.map(function(h,i){
                 var ago=Math.round((Date.now()-h.ts)/1000);
                 var rel=ago<60?ago+'s ago':ago<3600?Math.round(ago/60)+'m ago':Math.round(ago/3600)+'h ago';

@@ -576,7 +576,7 @@ it('sizes a schema name to its text', function () {
         ->and(uiStylesheet())->toContain('.ax-ref-expanded{flex:0 0 100%;');
 });
 
-it('leaves no gap where a dash belongs', function () {
-    expect(uiPage())->toMatch('#<title>.+ - Docs</title>#')
-        ->and(uiScript())->toContain('No history yet - send a request to record it.');
+it('punctuates the page title and the empty history', function () {
+    expect(uiPage())->toMatch('#<title>.+ \| Docs</title>#')
+        ->and(uiScript())->toContain('No history yet. Send a request to record it.');
 });

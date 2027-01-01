@@ -63,7 +63,7 @@ final class SpecValidator
         // OpenAPI 3.1 tolerates a document with no paths, but for a generator
         // it always means misconfiguration - fail rather than ship an empty API.
         if (empty($spec['paths'])) {
-            $this->errors[] = 'Missing required field: paths (no routes matched - check api_path_prefix and exclude_paths)';
+            $this->errors[] = 'Missing required field: paths (no routes matched; check api_path_prefix and exclude_paths)';
         }
 
         foreach ($spec['servers'] ?? [] as $i => $server) {
