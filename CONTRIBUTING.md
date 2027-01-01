@@ -12,9 +12,9 @@ composer install
 vendor/bin/pest
 ```
 
-You need PHP 8.2+ locally. The CI matrix runs 8.2, 8.3, 8.4, and 8.5 against
-Laravel 12 and 13. Laravel 13 needs PHP 8.3 or newer, so that pair is skipped
-on 8.2.
+You need PHP 8.2+ locally. The CI matrix runs 8.2, 8.3, 8.4, 8.5, and 8.6 against
+Laravel 12 and 13. Laravel 13 needs PHP 8.3 or newer and Laravel 12
+supports PHP up to 8.5, so those pairs are skipped on 8.2 and 8.6.
 
 The committed `composer.lock` tracks the newest supported stack, which puts its
 floor at PHP 8.3. On 8.2, run `composer update` instead of `composer install`

@@ -67,7 +67,7 @@ versions past their security-fix date are dropped.
 | Laravel | PHP       | Security fixes until |
 | ------- | --------- | -------------------- |
 | 12      | 8.2 to 8.5 | February 24th, 2027  |
-| 13      | 8.3 to 8.5 | March 17th, 2028     |
+| 13      | 8.3 to 8.6 | March 17th, 2028     |
 
 The core depends only on `phpstan/phpdoc-parser`, `symfony/yaml` (6.4 through
 8), and the PSR interfaces for caching and HTTP messages, with no framework.
