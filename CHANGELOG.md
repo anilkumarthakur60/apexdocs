@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
 
 - **Request bodies from inline validation.** An action with no type-hinted
@@ -32,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sends `{"data": {...}}`, and the schema now says so. `withoutWrapping()` and a
   custom `$wrap` are respected. `apexdocs:diff` reports this as a change, though
   the API itself has not changed.
+
+### Internal
+
+- The release workflow runs for `v`-prefixed tags, which is how releases are
+  tagged.
 
 ## [0.1.1] - 2027-01-01
 
@@ -442,6 +449,7 @@ including an OpenAPI 3.1 structural conformance suite, a WCAG contrast check ove
 both themes, and a hostile-input sweep asserting the generator never emits an
 invalid document or throws into the host application.
 
-[Unreleased]: https://github.com/anilkumarthakur60/apexdocs/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/anilkumarthakur60/apexdocs/compare/v0.2.0...HEAD
+[0.2.0]:      https://github.com/anilkumarthakur60/apexdocs/compare/v0.1.1...v0.2.0
 [0.1.1]:      https://github.com/anilkumarthakur60/apexdocs/compare/v0.1.0...v0.1.1
 [0.1.0]:      https://github.com/anilkumarthakur60/apexdocs/releases/tag/v0.1.0

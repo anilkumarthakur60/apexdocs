@@ -6,7 +6,21 @@ onward the project follows strict SemVer and minor releases will not.
 
 For the full list of changes in any release, see [CHANGELOG.md](CHANGELOG.md).
 
-## Unreleased: the CDN UIs are gone
+## 0.2.0
+
+No code or configuration changes are needed, but the generated document changes:
+
+- An API resource returned by an action is now documented under `data`, the key
+  Laravel sends it in. If you generate a client from the document, regenerate it
+  and expect response types to gain that level. Applications that call
+  `JsonResource::withoutWrapping()` are not affected.
+- Many endpoints gain a request body, a success response, or a `201` in place of
+  `200`.
+
+`apexdocs:diff` against a document from 0.1.x reports these as changes, and some
+as breaking. The API itself is the same, so save a new baseline after upgrading.
+
+## Before 0.1.0: the CDN UIs are gone
 
 Scalar, Swagger UI, ReDoc, Stoplight Elements and RapiDoc have been removed, and
 with them the multi-UI system. The native UI is the only UI.
