@@ -76,7 +76,7 @@ Maintainers only.
    heading with today's date, and add the compare/release links at the bottom.
 2. Note any breaking change in `UPGRADING.md`, with the migration step.
 3. `composer ci` must be green.
-4. Tag and push: `git tag 0.2.0 && git push origin main --tags`.
+4. Tag and push: `git tag v0.2.0 && git push origin main --tags`.
 
 Pushing a SemVer tag triggers `.github/workflows/release.yml`, which publishes a
 GitHub Release using that CHANGELOG section as the body. Packagist picks the tag

@@ -3,7 +3,7 @@ name: release
 # Auto-create a GitHub Release whenever a SemVer tag is pushed.
 #
 # Workflow:
-#   1. You: `git tag 0.2.0 && git push --tags`
+#   1. You: `git tag v0.2.0 && git push --tags`
 #   2. This workflow extracts the corresponding section from CHANGELOG.md
 #      (everything between `## [0.2.0]` and the next `## [` heading).
 #   3. Publishes a GitHub Release using that content as the body.
@@ -14,6 +14,8 @@ name: release
 on:
   push:
     tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'       # v0.1.0
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'     # v0.1.0-beta1
       - '[0-9]+.[0-9]+.[0-9]+'        # 0.1.0
       - '[0-9]+.[0-9]+.[0-9]+-*'      # 0.1.0-beta1
 
@@ -43,8 +45,11 @@ jobs:
             exit 0
           fi
 
-          # Pull lines from `## [$TAG]` (inclusive) up to but excluding the next `## [` heading.
-          body=$(awk -v tag="$TAG" '
+          # Changelog headings carry the bare version: tag v0.1.0 is `## [0.1.0]`.
+          VERSION="${TAG#v}"
+
+          # Pull lines from `## [$VERSION]` (inclusive) up to but excluding the next `## [` heading.
+          body=$(awk -v tag="$VERSION" '
             $0 ~ "^## \\["tag"\\]" { found=1; next }
             found && /^## \[/      { exit }
             found                  { print }
