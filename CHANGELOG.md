@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Request bodies from inline validation.** An action with no type-hinted
+  FormRequest is now read for `$request->validate()`, `request()->validate()`,
+  `$this->validate($request, ...)`, `validateWithBag()` and
+  `Validator::make($request->all(), ...)`, in the action or in a controller
+  method it calls. Rules that depend on runtime values are left out and the rest
+  are kept. A field validated in only one branch is not marked required.
+- **Request bodies for inherited CRUD actions.** When a base controller receives
+  its FormRequest as a class string, through `parent::__construct()` or a
+  property default, each child controller's `store` and `update` document their
+  own request. Controllers are read, never constructed.
+- **Responses from `return` statements.** Where the return type is only
+  `JsonResponse`, a bare `JsonResource` or an `AnonymousResourceCollection`, the
+  returned API resource is documented, with its status code (`setStatusCode(201)`)
+  and with pagination fields when the action paginates.
+
+### Fixed
+
+- **A union with `JsonResponse` documented nothing.** `JsonResponse|UserResource`
+  now documents `UserResource`.
+- **Returned API resources were documented without their `data` key.** Laravel
+  sends `{"data": {...}}`, and the schema now says so. `withoutWrapping()` and a
+  custom `$wrap` are respected. `apexdocs:diff` reports this as a change, though
+  the API itself has not changed.
+
 ## [0.1.1] - 2027-01-01
 
 ### Changed

@@ -53,6 +53,15 @@ Body = `{required: <any required>, content: {application/json: {schema}}}` plus
 `multipart/form-data` when any rule matches `file|image|mimes|mimetypes`. Required fields:
 top-level names carrying the `required` rule (nested objects computed by the parser).
 
+Without a FormRequest in the signature, `InlineRuleReader` reads the source (nothing is run):
+`$request->validate([...])`, `request()->validate()`, `$this->validate($request, [...])`,
+`validateWithBag()`, `Validator::make($request->all(), [...])`, with the rules as a literal, a
+variable or a controller method. Calls to the controller's own methods are followed three deep.
+It also finds a FormRequest named by class string, `resolve($this->storeRequest)` or
+`app(StoreUserRequest::class)`, tracing the property through `parent::__construct(...)` and
+property defaults. Rules needing runtime values are dropped; fields validated inside a branch are
+optional; two candidate FormRequests in one method → no body.
+
 Tips for accurate bodies: keep `rules()` free of request/route access (`$this->route('id')`,
 `$this->user()`) or guard them with null-safe fallbacks; use `Rule::enum(Status::class)` or
 `in:` for enums; add `nullable` explicitly; use `date_format:Y-m-d` for date-only fields.

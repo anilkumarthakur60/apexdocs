@@ -110,8 +110,8 @@ Full semantics in `references/attributes.md`.
 | Symptom | Check |
 |---|---|
 | Endpoint missing | `list_routes` → `reason`: prefix (`api_path_prefix`), `exclude_paths`, `spec_group`/`#[ApiGroup]`, `filterRoutes`, `#[Hidden]`, or only HEAD/OPTIONS/PROPFIND verbs |
-| No request body | Method not POST/PUT/PATCH; FormRequest not type-hinted; `rules()` throws / has required params / returns `[]`; use `#[RequestBody]`/`#[BodyParam]` |
-| Response is bare `{type: object}` | Return type untyped or `JsonResponse`; add `@return Dto` or `#[ApiResponse(resource:)]`. For a resource: no own `toArray()` (the inherited one is in `/vendor/`), or its body is unreadable; annotate it `@return array{…}` |
+| No request body | Method not POST/PUT/PATCH; no FormRequest and no readable `validate()` call on the request (rules built at runtime); `rules()` throws / has required params / returns `[]`; use `#[RequestBody]`/`#[BodyParam]` |
+| Response is bare `{type: object}` | Return type is `JsonResponse` or untyped and no API resource is returned directly; add `@return Dto` or `#[ApiResponse(resource:)]`. For a resource: no own `toArray()` (the inherited one is in `/vendor/`), or its body is unreadable; annotate it `@return array{…}` |
 | List documented as `items: {}` | `@return array` without element type; write `@return Dto[]` |
 | Property missing from schema | Not public; or `max_depth` reached (nested object collapses to `{type: object}`) |
 | Resource key present but untyped (`{}`) | Nothing in the expression said anything; add `@mixin`/`@property` to the model, a cast, or `@return array{…}` |

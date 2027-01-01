@@ -47,7 +47,8 @@ Zero framework dependencies in the core. Works with Laravel, Symfony, Slim, or a
 - **Symfony** route collection support
 - Any **PSR-7/PSR-15** framework via the built-in HTTP handler
 - Auto-detects **Sanctum**, **Passport**, and **JWT** security from middleware
-- Extracts request schemas from Laravel **FormRequest** rules
+- Extracts request schemas from Laravel **FormRequest** rules, inline `$request->validate()` calls, and the requests a base CRUD controller is given
+- Reads the API resource an action returns, even when its type is only `JsonResponse`
 - Serves interactive docs from a **native, CDN-free UI**: sidebar, command palette, try-it-out, code samples, zero outbound requests
 - Exports to **Postman Collection v2.1**, **Insomnia**, and **Bruno**
 - Breaking change detection, watch mode, and mock server
@@ -1033,7 +1034,7 @@ $doc   = $cache->get() ?? tap($apexDocs->generate(), fn ($d) => $cache->put('def
 │  BRIDGE / Laravel                                            │
 │    ServiceProvider · Facade · DocsController                 │
 │    RouteCollection (Illuminate → Route)                      │
-│    ValidationExtractor (FormRequest → schema)                │
+│    ValidationExtractor (validation rules → schema)           │
 │    SecurityDetector (Sanctum / Passport / JWT)               │
 │    RuleParser (Laravel rules → OpenAPI schema)               │
 │    Console: generate · validate · export · diff · watch·mock │

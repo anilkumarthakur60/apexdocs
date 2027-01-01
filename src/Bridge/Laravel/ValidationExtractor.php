@@ -11,7 +11,8 @@ use ReflectionMethod;
 use ReflectionNamedType;
 
 /**
- * Laravel bridge: extracts a request-body schema from FormRequest::rules().
+ * Laravel bridge: extracts a request-body schema from FormRequest::rules(), or
+ * from the rules an action validates with inline ({@see InlineRuleReader}).
  *
  * Documentation-time, not request-time. Anything we instantiate is purely so
  * we can call rules() - we do NOT want side effects from real request
@@ -42,7 +43,7 @@ final class ValidationExtractor implements ValidationExtractorInterface
     {
         $formRequestClass = $this->findFormRequest($handler);
         if ($formRequestClass === null) {
-            return null;
+            return $this->fromSource($handler, $route);
         }
 
         if (array_key_exists($formRequestClass, $this->cache)) {
@@ -58,8 +59,50 @@ final class ValidationExtractor implements ValidationExtractorInterface
      */
     private function buildBody(string $formRequestClass): ?array
     {
-        $rules = $this->safeReadRules($formRequestClass);
-        if ($rules === null || $rules === []) {
+        return $this->bodyFromRules($this->safeReadRules($formRequestClass) ?? []);
+    }
+
+    /**
+     * No FormRequest in the signature: read the rules the action validates with
+     * from its source, following the controller's own helper methods.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fromSource(ReflectionMethod $handler, Route $route): ?array
+    {
+        try {
+            $reader = new InlineRuleReader($this->controller($handler, $route), $handler);
+            $formRequest = $reader->formRequest();
+            $rules = $reader->rules();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($formRequest !== null) {
+            $rules += $this->safeReadRules($formRequest) ?? [];
+        }
+
+        return $this->bodyFromRules($rules);
+    }
+
+    /**
+     * The class the route names. An inherited action is declared on a parent,
+     * which knows nothing of the requests its child passes to the constructor.
+     */
+    private function controller(ReflectionMethod $handler, Route $route): \ReflectionClass
+    {
+        $class = explode('@', $route->handler)[0];
+
+        return is_a($class, $handler->class, true) ? new \ReflectionClass($class) : $handler->getDeclaringClass();
+    }
+
+    /**
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>|null
+     */
+    private function bodyFromRules(array $rules): ?array
+    {
+        if ($rules === []) {
             return null;
         }
 

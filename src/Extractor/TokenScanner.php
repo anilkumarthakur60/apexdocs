@@ -313,6 +313,50 @@ final class TokenScanner
     }
 
     /**
+     * The name in `Name::class` when it starts at $index.
+     *
+     * @param  list<array{0: int, 1: string}>  $tokens
+     */
+    public static function classConstant(array $tokens, int $index): ?string
+    {
+        if (($tokens[$index + 1][0] ?? 0) !== T_DOUBLE_COLON || strtolower($tokens[$index + 2][1] ?? '') !== 'class') {
+            return null;
+        }
+
+        return self::name($tokens, $index);
+    }
+
+    /**
+     * The value of `Name::CONSTANT` or `Name::Case->value`, when that is the
+     * whole expression. Null for anything else.
+     *
+     * @param  list<array{0: int, 1: string}>  $tokens
+     */
+    public static function constantValue(array $tokens, NameResolver $names): mixed
+    {
+        $isCase = count($tokens) === 5 && $tokens[3][0] === T_OBJECT_OPERATOR && $tokens[4][1] === 'value';
+        if ((count($tokens) !== 3 && ! $isCase) || $tokens[1][0] !== T_DOUBLE_COLON || $tokens[2][0] !== T_STRING) {
+            return null;
+        }
+
+        $class = self::name($tokens, 0);
+        if ($class === null && strtolower($tokens[0][1]) === 'static') {
+            $class = 'static';
+        }
+
+        try {
+            // Reflection, because the constant is often private to the controller.
+            $value = $class === null
+                ? null
+                : (new \ReflectionClassConstant($names->resolve($class), $tokens[2][1]))->getValue();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $isCase && $value instanceof \BackedEnum ? $value->value : $value;
+    }
+
+    /**
      * The class name starting at $index - one token in PHP 8 unless written
      * with leading separators.
      *

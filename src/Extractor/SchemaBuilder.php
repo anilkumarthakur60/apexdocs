@@ -508,6 +508,19 @@ final class SchemaBuilder
         return false;
     }
 
+    /**
+     * Does this type carry a payload without describing it? True for responses,
+     * for the bare framework bases, and for a collection without its generic.
+     */
+    public function isPayloadCarrier(string $type): bool
+    {
+        $type = trim($type, '\\');
+
+        return self::isResponseWrapper($type)
+            || in_array($type, self::ABSTRACT_PAYLOADS, true)
+            || TypeInferrer::isIterableWrapper($type);
+    }
+
     private static function isResponseWrapper(string $class): bool
     {
         foreach (self::RESPONSE_WRAPPERS as $wrapper) {
