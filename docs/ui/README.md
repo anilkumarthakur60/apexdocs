@@ -11,6 +11,8 @@ workstreams have landed.
 | `REBUILD-PLAN.md` | The implementation plan: layout decision, the full breakpoint specification, and seven workstreams with scope, dependencies and a feature-parity checklist. |
 | `measure.mjs` | Responsive/a11y harness. Drives headless Chrome over CDP (no npm deps) and reports horizontal overflow, elements wider than the viewport, which panels are actually visible, and undersized touch targets - per viewport. |
 
+Screenshots of the current UI are in [`../screenshots`](../screenshots/README.md).
+
 ## Status
 
 **Landed:** WS1 (remove the five CDN UIs and split the two mega-heredocs into

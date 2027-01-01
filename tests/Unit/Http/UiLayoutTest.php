@@ -441,7 +441,7 @@ it('renders the response headers and links the generator emits', function () {
 
     expect($js)->toContain('function respHeaders(headers,spec)')
         ->and($js)->toContain('function respLinks(links,spec)')
-        ->and($js)->toContain('html+=respHeaders(resp.headers,spec)+respLinks(resp.links,spec)');
+        ->and($js)->toContain('inner+=respHeaders(resp.headers,spec)+respLinks(resp.links,spec)');
 });
 
 it('builds a code sample that can be pasted into a shell', function () {
@@ -542,4 +542,41 @@ it('finds the operations that really use a schema', function () {
     expect($js)->toContain('function refsSchema(node,target,spec,seen,refDepth)')
         ->and($js)->toContain("if(node['\$ref']===target)return true")
         ->and($js)->not->toContain("JSON.stringify(op);if(s.indexOf('#/components/schemas/'+name)");
+});
+
+it('opens and closes the response rows with expand/collapse all', function () {
+    $js = uiScript();
+
+    // Only the schemas inside a row were toggled, so with the rows closed both
+    // buttons changed nothing a reader could see.
+    expect($js)->toContain("scope.querySelectorAll('.ax-resp').forEach(function(r){setResp(r,open);})");
+});
+
+it('offers no disclosure control for a response with nothing to disclose', function () {
+    $js = uiScript();
+
+    // A bare `200: OK` had an arrow that turned and a panel that stayed hidden.
+    expect($js)->toContain("if(!inner){html+='<div class=\"ax-resp\"")
+        ->and($js)->toContain('ax-resp-none')
+        ->and($js)->toContain('(expandable?expandToggle():');
+});
+
+it('samples the objects inside an array instead of null', function () {
+    $js = uiScript();
+
+    // Following a $ref cost a level, so `lines: OrderLine[]` inside a
+    // referenced body ran out of depth and sampled as `[null]`.
+    expect($js)->toContain('function buildExample(schema,spec,depth,seen)')
+        ->and($js)->toContain('buildExample(r,spec,depth,seen.concat(ref))')
+        ->and($js)->not->toContain('if(depth>3)return null');
+});
+
+it('sizes a schema name to its text', function () {
+    expect(uiStylesheet())->toContain('.ax-ref-wrap{display:flex;flex-wrap:wrap;')
+        ->and(uiStylesheet())->toContain('.ax-ref-expanded{flex:0 0 100%;');
+});
+
+it('punctuates the page title and the empty history', function () {
+    expect(uiPage())->toMatch('#<title>.+ \| Docs</title>#')
+        ->and(uiScript())->toContain('No history yet. Send a request to record it.');
 });
